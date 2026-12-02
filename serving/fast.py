@@ -95,7 +95,8 @@ def _get_kernel():
         if QKN:
             r = tl.rsqrt((tl.sum(a * a, 0) + tl.sum(b * b, 0)) / D + eps)
             a = (a * r).to(tl.bfloat16).to(tl.float32) * tl.load(kn + o).to(tl.float32); b = (b * r).to(tl.bfloat16).to(tl.float32) * tl.load(kn + HALF + o).to(tl.float32)
-        kd = ko + (j * SL + s) * D
+        j64 = j.to(tl.int64) * SL
+        kd = ko + (j64 + s.to(tl.int64)) * D
         k1 = a * cos - b * sin; k2 = b * cos + a * sin; vv = tl.load(row + (H + KVH + j) * D + od)
         if KQ:          # FP8 e4m3 rounding with a per-layer scale (emulated FP8 cache)
             k1 = tl.minimum(tl.maximum(k1.to(tl.bfloat16).to(tl.float32) / ksc, -448.0), 448.0).to(tl.float8e4nv).to(tl.float32) * ksc
@@ -104,10 +105,10 @@ def _get_kernel():
         if F8:          # FP8 e4m3 target cache (scale 1)
             tl.store(kd + o, tl.minimum(tl.maximum(k1.to(tl.bfloat16).to(tl.float32), -448.0), 448.0).to(tl.float8e4nv))
             tl.store(kd + HALF + o, tl.minimum(tl.maximum(k2.to(tl.bfloat16).to(tl.float32), -448.0), 448.0).to(tl.float8e4nv))
-            tl.store(vo + (j * SL + s) * D + od, tl.minimum(tl.maximum(vv.to(tl.float32), -448.0), 448.0).to(tl.float8e4nv))
+            tl.store(vo + (j64 + s.to(tl.int64)) * D + od, tl.minimum(tl.maximum(vv.to(tl.float32), -448.0), 448.0).to(tl.float8e4nv))
         else:
             tl.store(kd + o, k1.to(tl.bfloat16)); tl.store(kd + HALF + o, k2.to(tl.bfloat16))
-            tl.store(vo + (j * SL + s) * D + od, vv)
+            tl.store(vo + (j64 + s.to(tl.int64)) * D + od, vv)
         for g in tl.static_range(G):
             qb = row + (j * G + g) * D
             a = tl.load(qb + o).to(tl.float32); b = tl.load(qb + HALF + o).to(tl.float32)
@@ -666,15 +667,15 @@ def _get_tree():
         if PDL:
             tl.extra.cuda.gdc_wait()
             tl.extra.cuda.gdc_launch_dependents()
-        p = tl.program_id(0); u = tl.program_id(1)
+        p = tl.program_id(0); u = tl.program_id(1); pSL = p.to(tl.int64) * SL
         dd = tl.arange(0, 16); am = dd < AMAX; od = tl.arange(0, D)
-        ps = tl.load(path_ptr + u * AMAX + dd, mask=am, other=0); ds = tl.load(dst_ptr + u * AMAX + dd, mask=am, other=0)
-        x = tl.load(kv_ptr + (p * SL + ps)[:, None] * D + od[None, :], mask=am[:, None], other=0.0)
-        tl.store(kv_ptr + (p * SL + ds)[:, None] * D + od[None, :], x, mask=am[:, None])
+        ps = tl.load(path_ptr + u * AMAX + dd, mask=am, other=0).to(tl.int64); ds = tl.load(dst_ptr + u * AMAX + dd, mask=am, other=0).to(tl.int64)
+        x = tl.load(kv_ptr + (pSL + ps)[:, None] * D + od[None, :], mask=am[:, None], other=0.0)
+        tl.store(kv_ptr + (pSL + ds)[:, None] * D + od[None, :], x, mask=am[:, None])
 
     @triton.jit
     def k_featcopy(f_ptr, path_ptr, acc_ptr, st2_ptr, st_ptr, M, NST, HS: tl.constexpr, NF: tl.constexpr, PDL: tl.constexpr = False):
-        """per (accepted row a, feature f): accF[a, f] = feats[f, path[a]]; program (0, 0) also copies st2 -> st (NST entries)."""
+        """per (accepted row a, feature f): accF[a, f] = feats[f, path[a]]; programs (0..NST-1, 0) also copy st2 -> st (scales to arbitrary U)."""
         if PDL:
             tl.extra.cuda.gdc_wait()
             tl.extra.cuda.gdc_launch_dependents()
@@ -682,8 +683,11 @@ def _get_tree():
         src = tl.load(path_ptr + a)
         x = tl.load(f_ptr + (f * M + src) * HS + o)
         tl.store(acc_ptr + (a * NF + f) * HS + o, x)
-        i4 = tl.arange(0, 64); m4 = (i4 < NST) & (a == 0) & (f == 0)
-        tl.store(st_ptr + i4, tl.load(st2_ptr + i4, mask=m4, other=0), mask=m4)
+        if a == 0:
+            if f == 0:
+                for off in range(0, NST, 64):
+                    i4 = off + tl.arange(0, 64); m4 = i4 < NST
+                    tl.store(st_ptr + i4, tl.load(st2_ptr + i4, mask=m4, other=0), mask=m4)
 
     @triton.jit
     def _e2m1b(v):
@@ -708,7 +712,7 @@ def _get_tree():
         if PDL:
             tl.extra.cuda.gdc_wait()
             tl.extra.cuda.gdc_launch_dependents()
-        j = tl.program_id(0); qb = tl.program_id(1); sp = tl.program_id(2)
+        j = tl.program_id(0); qb = tl.program_id(1); sp = tl.program_id(2); jSL = j.to(tl.int64) * SL
         if UB:
             # multi-user: the pass has MGU query rows per user; a program holds rows of ONE user (NQBU programs per user). The
             # user's committed position p is at slot base + p (base_ptr per row), its scratch slots are [uu*SWU, (uu+1)*SWU).
@@ -741,11 +745,11 @@ def _get_tree():
             slot = tl.load(slot_ptr + m, mask=rv, other=0).to(tl.int32)
             wm = (rv & (g == 0) & (sp == 0))[:, None]
             if F8:          # FP8 e4m3 target cache (scale 1)
-                tl.store(k_ptr + (j * SL + slot)[:, None] * D + od[None, :], tl.minimum(tl.maximum(ks_.to(tl.float32), -448.0), 448.0).to(tl.float8e4nv), mask=wm)
-                tl.store(v_ptr + (j * SL + slot)[:, None] * D + od[None, :], tl.minimum(tl.maximum(vs_.to(tl.float32), -448.0), 448.0).to(tl.float8e4nv), mask=wm)
+                tl.store(k_ptr + (jSL + slot.to(tl.int64))[:, None] * D + od[None, :], tl.minimum(tl.maximum(ks_.to(tl.float32), -448.0), 448.0).to(tl.float8e4nv), mask=wm)
+                tl.store(v_ptr + (jSL + slot.to(tl.int64))[:, None] * D + od[None, :], tl.minimum(tl.maximum(vs_.to(tl.float32), -448.0), 448.0).to(tl.float8e4nv), mask=wm)
             else:
-                tl.store(k_ptr + (j * SL + slot)[:, None] * D + od[None, :], ks_, mask=wm)
-                tl.store(v_ptr + (j * SL + slot)[:, None] * D + od[None, :], vs_, mask=wm)
+                tl.store(k_ptr + (jSL + slot.to(tl.int64))[:, None] * D + od[None, :], ks_, mask=wm)
+                tl.store(v_ptr + (jSL + slot.to(tl.int64))[:, None] * D + od[None, :], vs_, mask=wm)
         else:
             q = tl.load(src_ptr + (j * MG + r)[:, None] * D + od[None, :], mask=rv[:, None], other=0.0)
         lim = tl.load(lim_ptr + m, mask=rv, other=-1 - LOFF).to(tl.int32) + LOFF
@@ -762,12 +766,12 @@ def _get_tree():
                     vis = vis & (ks[None, :] != slot[:, None])
                 if KSP > 1:
                     vis = vis & (sp == 0)
-                kk = tl.load(k_ptr + (j * SL + ks)[:, None] * D + od[None, :]).to(tl.bfloat16)
+                kk = tl.load(k_ptr + (jSL + ks.to(tl.int64))[:, None] * D + od[None, :]).to(tl.bfloat16)
                 sc = tl.where(vis, tl.dot(q, tl.trans(kk)) * scale, float('-inf'))
                 mn = tl.maximum(mi, tl.max(sc, axis=1))
                 al = tl.exp(mi - mn); pr = tl.exp(sc - mn[:, None])
                 li = li * al + tl.sum(pr, axis=1)
-                vv = tl.load(v_ptr + (j * SL + ks)[:, None] * D + od[None, :]).to(tl.bfloat16)
+                vv = tl.load(v_ptr + (jSL + ks.to(tl.int64))[:, None] * D + od[None, :]).to(tl.bfloat16)
                 acc = acc * al[:, None] + tl.dot(pr.to(tl.bfloat16), vv)
                 mi = mn
         if NA > 0 and SRCK == 0 and not UB:
@@ -781,12 +785,12 @@ def _get_tree():
                     vis = vis & (ks[None, :] != slot[:, None])
                 if KSP > 1:
                     vis = vis & (sp == 0)
-                kk = tl.load(k_ptr + (j * SL + ks)[:, None] * D + od[None, :]).to(tl.bfloat16)
+                kk = tl.load(k_ptr + (jSL + ks.to(tl.int64))[:, None] * D + od[None, :]).to(tl.bfloat16)
                 sc = tl.where(vis, tl.dot(q, tl.trans(kk)) * scale, float('-inf'))
                 mn = tl.maximum(mi, tl.max(sc, axis=1))
                 al = tl.exp(mi - mn); pr = tl.exp(sc - mn[:, None])
                 li = li * al + tl.sum(pr, axis=1)
-                vv = tl.load(v_ptr + (j * SL + ks)[:, None] * D + od[None, :]).to(tl.bfloat16)
+                vv = tl.load(v_ptr + (jSL + ks.to(tl.int64))[:, None] * D + od[None, :]).to(tl.bfloat16)
                 acc = acc * al[:, None] + tl.dot(pr.to(tl.bfloat16), vv)
                 mi = mn
         if SRCK > 0:
@@ -828,12 +832,12 @@ def _get_tree():
                 vis = vis & (((ks - cb)[None, :] > (lim[:, None] - WIN)) | ((send - cb) <= WFULL))
             if HYB:
                 vis = vis & ((ks - cb)[None, :] >= lowb[:, None])
-            kk = tl.load(k_ptr + (j * SL + ks)[:, None] * D + od[None, :], mask=kv[:, None], other=0.0).to(tl.bfloat16)
+            kk = tl.load(k_ptr + (jSL + ks.to(tl.int64))[:, None] * D + od[None, :], mask=kv[:, None], other=0.0).to(tl.bfloat16)
             sc = tl.where(vis, tl.dot(q, tl.trans(kk)) * scale, float('-inf'))
             mn = tl.maximum(mi, tl.max(sc, axis=1))
             al = tl.exp(mi - mn); pr = tl.exp(sc - mn[:, None])
             li = li * al + tl.sum(pr, axis=1)
-            vv = tl.load(v_ptr + (j * SL + ks)[:, None] * D + od[None, :], mask=kv[:, None], other=0.0).to(tl.bfloat16)
+            vv = tl.load(v_ptr + (jSL + ks.to(tl.int64))[:, None] * D + od[None, :], mask=kv[:, None], other=0.0).to(tl.bfloat16)
             acc = acc * al[:, None] + tl.dot(pr.to(tl.bfloat16), vv)
             mi = mn
         if HYB:               # merge the native kernel's partial: normalized output + log2 of its sum of exp(score)
