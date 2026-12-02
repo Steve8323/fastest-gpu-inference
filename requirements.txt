@@ -1,0 +1,9 @@
+torch>=2.7.0
+triton>=3.3.0
+flashinfer-python
+transformers>=4.46.0
+safetensors
+accelerate
+numpy
+matplotlib
+modal
