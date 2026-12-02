@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leaf Labs · Live 1× NVIDIA B300 Demo</title>
+<style>
+  :root {
+    --bg: #060A10;
+    --panel: #0B121C;
+    --panel2: #080E16;
+    --border: #1A2736;
+    --ink: #E8EFEA;
+    --ink2: #9AA7A0;
+    --ink3: #64746D;
+    --green: #3FAE74;
+    --green-hi: #5CE09B;
+    --green-dim: rgba(63,174,116,0.14);
+    --coral: #E07A6A;
+    --coral-dim: rgba(224,122,106,0.14);
+    --amber: #E5B85B;
+    --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+  .topbar {
+    border-bottom: 1px solid var(--border);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    background: rgba(6,10,16,0.92);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    backdrop-filter: blur(10px);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .brand svg { width: 26px; height: 26px; }
+  .hw-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: var(--green-dim);
+    border: 1px solid rgba(63,174,116,0.35);
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--green-hi);
+  }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green-hi);
+    box-shadow: 0 0 10px var(--green-hi);
+    animation: pulse 1.8s infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .nav-links {
+    display: flex; gap: 16px; font-size: 13px;
+  }
+  .nav-links a {
+    color: var(--ink2); text-decoration: none;
+  }
+  .nav-links a:hover { color: var(--green-hi); }
+
+  .wrap { max-width: 1380px; margin: 0 auto; padding: 24px 28px 60px; }
+
+  .hero {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .hero h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+  .hero p { color: var(--ink2); font-size: 14px; margin-top: 4px; }
+
+  .tabs {
+    display: inline-flex;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+    gap: 4px;
+  }
+  .tab {
+    background: transparent;
+    border: none;
+    color: var(--ink2);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .tab.active { background: var(--green); color: #060A10; }
+  .tab:hover:not(.active) { color: var(--ink); }
+
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 18px;
+  }
+  .presets {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center;
+  }
+  .presets-lbl { font-size: 12px; color: var(--ink3); font-family: var(--mono); margin-right: 4px; }
+  .chip {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--ink2);
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: 0.12s;
+  }
+  .chip:hover, .chip.active { border-color: var(--green); color: var(--green-hi); background: var(--green-dim); }
+
+  .prompt-row {
+    display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap;
+  }
+  textarea.prompt {
+    flex: 1;
+    min-width: 280px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--ink);
+    padding: 10px 14px;
+    font-family: var(--sans);
+    font-size: 14px;
+    resize: vertical;
+    min-height: 54px;
+    max-height: 150px;
+    outline: none;
+  }
+  textarea.prompt:focus { border-color: var(--green); }
+
+  .opt-col {
+    display: flex; flex-direction: column; gap: 8px; justify-content: space-between;
+  }
+  .opt-row {
+    display: flex; gap: 8px; align-items: center;
+  }
+  select.sel {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12px;
+    font-family: var(--mono);
+  }
+  .btn {
+    background: var(--green);
+    color: #060A10;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 22px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    transition: 0.15s;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { background: var(--green-hi); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-ghost {
+    background: var(--panel2);
+    color: var(--ink);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover:not(:disabled) { border-color: var(--green); color: var(--green-hi); background: var(--green-dim); }
+
+  /* Race Banner */
+  .banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    background: linear-gradient(90deg, rgba(63,174,116,0.16), rgba(11,18,28,0.95));
+    border: 1px solid rgba(63,174,116,0.45);
+    border-radius: 14px;
+    padding: 14px 20px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+  .banner.show { display: flex; }
+  .banner-big { font-size: 20px; font-weight: 700; color: var(--green-hi); }
+  .banner-sub { font-size: 13px; color: var(--ink2); font-family: var(--mono); margin-top: 2px; }
+
+  /* 2-Column Race Grid */
+  .race-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 900px) { .race-grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .card.hero-card { border-color: rgba(63,174,116,0.45); }
+  .card.done-green { border-color: var(--green-hi); box-shadow: 0 0 28px rgba(63,174,116,0.16); }
+  .card.done-coral { border-color: rgba(224,122,106,0.55); }
+
+  .card-head {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+    margin-bottom: 12px;
+  }
+  .card-title { font-size: 17px; font-weight: 700; }
+  .card-sub { font-size: 12px; color: var(--ink2); margin-top: 2px; }
+  .badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #141E2B;
+    color: var(--ink2);
+    white-space: nowrap;
+  }
+  .badge.live { background: var(--green-dim); color: var(--green-hi); }
+  .badge.done-g { background: var(--green); color: #060A10; }
+  .badge.done-c { background: var(--coral); color: #060A10; }
+
+  .metrics {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    margin-bottom: 10px;
+  }
+  .speed-big {
+    font-family: var(--mono);
+    font-size: 40px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .speed-big.green { color: var(--green-hi); }
+  .speed-big.coral { color: var(--coral); }
+  .speed-unit { font-size: 14px; color: var(--ink2); margin-left: 5px; font-family: var(--sans); font-weight: 500; }
+  .mini-stats {
+    display: flex; gap: 14px; font-family: var(--mono); font-size: 12px; color: var(--ink2);
+  }
+  .mini-stats b { color: var(--ink); }
+
+  .prog-track {
+    height: 7px; border-radius: 99px; background: #121D2B; overflow: hidden; margin-bottom: 12px;
+  }
+  .prog-fill { height: 100%; width: 0%; border-radius: 99px; transition: width 0.04s linear; }
+  .prog-fill.green { background: linear-gradient(90deg, var(--green), var(--green-hi)); }
+  .prog-fill.coral { background: var(--coral); }
+
+  .term {
+    background: #06090F;
+    border: 1px solid #162230;
+    border-radius: 11px;
+    padding: 14px;
+    height: 410px;
+    overflow-y: auto;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: #DCE5DF;
+  }
+  .cursor {
+    display: inline-block; width: 7px; height: 14px; background: var(--green-hi);
+    vertical-align: middle; margin-left: 2px;
+  }
+  .cursor.coral { background: var(--coral); }
+
+  /* 16-User Burst Grid */
+  .burst-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    background: var(--panel); border: 1px solid rgba(63,174,116,0.4);
+    border-radius: 14px; padding: 18px 22px; margin-bottom: 16px; flex-wrap: wrap;
+  }
+  .burst-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 1050px) { .burst-grid { grid-template-columns: repeat(2, 1fr); } }
+  .mini-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    height: 172px;
+  }
+  .mini-card.done { border-color: rgba(63,174,116,0.5); }
+  .mini-top {
+    display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px;
+    color: var(--ink2); margin-bottom: 6px;
+  }
+  .mini-top .sp { color: var(--green-hi); font-weight: 700; }
+  .mini-out {
+    flex: 1; overflow-y: auto; font-family: var(--mono); font-size: 11px;
+    line-height: 1.4; color: #C7D4CC; white-space: pre-wrap;
+    background: #06090F; border-radius: 6px; padding: 6px 8px;
+  }
+
+  .panel-view { display: none; }
+  .panel-view.active { display: block; }
+  .chat-card { max-width: 960px; margin: 0 auto; }
+  .chat-term { height: 470px; font-size: 14px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a class="brand" href="https://leaflabs.vercel.app/blog/fastest-inference" target="_blank">
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M10 54C10 27 27 10 54 10C54 37 37 54 10 54Z" fill="#3FAE74"/>
+      <g stroke="#060A10" stroke-width="3.5" stroke-linecap="round" fill="none">
+        <path d="M16 48L41 23M24 40L22 29M32 32L43 34"/>
+      </g>
+      <g fill="#060A10">
+        <circle cx="41" cy="23" r="3"/><circle cx="22" cy="29" r="3"/><circle cx="43" cy="34" r="3"/>
+      </g>
+    </svg>
+    Leaf Labs · Live B300 Demo
+  </a>
+  <div class="hw-pill" id="hw-pill">
+    <span class="dot"></span>
+    <span id="hw-text">Connecting to 1× NVIDIA B300...</span>
+  </div>
+  <div class="nav-links">
+    <a href="https://leaflabs.vercel.app/blog/fastest-inference" target="_blank">Blog Post</a>
+    <a href="https://github.com/Steve8323/fastest-gpu-inference" target="_blank">GitHub (MIT)</a>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="hero">
+    <div>
+      <h1>Fastest GPU Inference — Running Live on 1× NVIDIA B300</h1>
+      <p>Real Llama 3.1 8B execution on the exact same physical GPU. Zero pre-rendered clips, zero mock numbers.</p>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-tab="race">⚡ Live B300 Race</button>
+      <button class="tab" data-tab="chat">💬 Instant Chat</button>
+      <button class="tab" data-tab="burst">🔥 16-User Burst</button>
+    </div>
+  </div>
+
+  <!-- TAB 1: LIVE RACE -->
+  <div class="panel-view active" id="view-race">
+    <div class="controls">
+      <div class="presets">
+        <span class="presets-lbl">PRESETS:</span>
+        <button class="chip active" data-preset="ctx1k">1K Context Essay (Peak 2.5k+ tok/s)</button>
+        <button class="chip" data-preset="code">Systems Code (Lock-Free Ring Buffer)</button>
+        <button class="chip" data-preset="bicycle">History of the Bicycle (1,000 tok)</button>
+        <button class="chip" data-preset="sonnet">Formal Lighthouse Sonnet</button>
+      </div>
+      <div class="prompt-row">
+        <textarea class="prompt" id="race-prompt"></textarea>
+        <div class="opt-col">
+          <div class="opt-row">
+            <select class="sel" id="race-mode">
+              <option value="fast">Quality-Matched (~2.5–2.6k tok/s)</option>
+              <option value="exact">Strict Zero-Margin Exact (~2.0k tok/s)</option>
+            </select>
+            <select class="sel" id="race-maxnew">
+              <option value="512">512 tok</option>
+              <option value="768">768 tok</option>
+              <option value="1000" selected>1,000 tok</option>
+            </select>
+          </div>
+          <div class="opt-row">
+            <button class="btn" id="btn-race">⚡ Run Live on 1× B300</button>
+            <button class="btn btn-ghost" id="btn-replay" disabled>▶ Sync Replay (1× Real Timestamps)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="banner" id="race-banner">
+      <div>
+        <div class="banner-big" id="banner-big">—</div>
+        <div class="banner-sub" id="banner-sub">—</div>
+      </div>
+      <button class="btn" id="btn-replay-2">▶ Replay Both Simultaneously (Exact GPU Timestamps)</button>
+    </div>
+
+    <div class="race-grid">
+      <div class="card hero-card" id="card-leaf">
+        <div class="card-head">
+          <div>
+            <div class="card-title" id="leaf-title">Leaf Labs · 1× NVIDIA B300</div>
+            <div class="card-sub">NVFP4-GPTQ · CUDA Graph + PDL · Fused Triton · EAGLE-3 Tree</div>
+          </div>
+          <span class="badge" id="badge-leaf">READY</span>
+        </div>
+        <div class="metrics">
+          <div><span class="speed-big green" id="speed-leaf">—</span><span class="speed-unit">tok/s</span></div>
+          <div class="mini-stats">
+            <span>Time: <b id="time-leaf">0.000s</b></span>
+            <span>Tokens: <b id="toks-leaf">0</b></span>
+          </div>
+        </div>
+        <div class="prog-track"><div class="prog-fill green" id="prog-leaf"></div></div>
+        <div class="term" id="term-leaf">Click "Run Live on 1× B300" to stream real Llama 3.1 8B tokens directly from the GPU.</div>
+      </div>
+
+      <div class="card" id="card-bf16">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Standard 1× NVIDIA B300 (BF16)</div>
+            <div class="card-sub">Unmodified Llama 3.1 8B BF16 · CUDA-Graphed Baseline · Same GPU</div>
+          </div>
+          <span class="badge" id="badge-bf16">READY</span>
+        </div>
+        <div class="metrics">
+          <div><span class="speed-big coral" id="speed-bf16">—</span><span class="speed-unit">tok/s</span></div>
+          <div class="mini-stats">
+            <span>Time: <b id="time-bf16">0.000s</b></span>
+            <span>Tokens: <b id="toks-bf16">0</b></span>
+          </div>
+        </div>
+        <div class="prog-track"><div class="prog-fill coral" id="prog-bf16"></div></div>
+        <div class="term" id="term-bf16">Runs immediately after Leaf Labs on the exact same B300 (zero HBM contention) so both get 100% fair peak bandwidth.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: INSTANT CHAT -->
+  <div class="panel-view" id="view-chat">
+    <div class="card hero-card chat-card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Instant Live Chat · Leaf Labs 1× NVIDIA B300</div>
+          <div class="card-sub">Ask anything — watch a full Llama 3.1 8B response materialize in milliseconds</div>
+        </div>
+        <span class="badge" id="badge-chat">READY</span>
+      </div>
+      <div class="prompt-row" style="margin-bottom:14px;">
+        <textarea class="prompt" id="chat-prompt" placeholder="Ask anything... (e.g. Write a complete Python B-tree implementation with docstrings)">Explain how Blackwell NVFP4 quantization and CUDA graphs eliminate memory-bandwidth and kernel-launch bottlenecks in LLM decoding, with concrete latency math.</textarea>
+        <div class="opt-col">
+          <select class="sel" id="chat-mode">
+            <option value="fast">Quality-Matched (~2.5k+ tok/s)</option>
+            <option value="exact">Strict Exact (~2.0k tok/s)</option>
+          </select>
+          <button class="btn" id="btn-chat">⚡ Send to B300</button>
+        </div>
+      </div>
+      <div class="metrics">
+        <div><span class="speed-big green" id="speed-chat">—</span><span class="speed-unit">tok/s</span></div>
+        <div class="mini-stats">
+          <span>Decode: <b id="time-chat">0.000s</b></span>
+          <span>Prefill: <b id="pf-chat">0 ms</b></span>
+          <span>Tokens: <b id="toks-chat">0</b></span>
+        </div>
+      </div>
+      <div class="term chat-term" id="term-chat">Ready on live 1× NVIDIA B300.</div>
+    </div>
+  </div>
+
+  <!-- TAB 3: 16-USER CONCURRENT BURST -->
+  <div class="panel-view" id="view-burst">
+    <div class="burst-head">
+      <div>
+        <div style="font-size:13px;color:var(--ink2);font-family:var(--mono);">16 CONCURRENT USERS · SINGLE 1× NVIDIA B300 (TIER-16 BATCHED SPECDEC)</div>
+        <div style="margin-top:6px;">
+          <span class="speed-big green" id="burst-agg">—</span>
+          <span class="speed-unit" style="font-size:17px;">aggregate tok/s</span>
+          <span style="margin-left:18px;font-family:var(--mono);font-size:13px;color:var(--ink2);" id="burst-meta">16 independent prompts batched onto every kernel launch</span>
+        </div>
+      </div>
+      <button class="btn" id="btn-burst">🔥 Launch 16 Simultaneous Users on 1× B300</button>
+    </div>
+    <div class="burst-grid" id="burst-grid"></div>
+  </div>
+</div>
+
+<script>
+const PRESETS = {
+  ctx1k: `You are analyzing an architectural engineering brief on modern GPU inference systems. Read the following technical excerpt carefully and then write a detailed, structured 1,000-token essay explaining every layer of the stack, why memory bandwidth dominates batch-1 decoding, how 4-bit block-scaled floating point interacts with tensor core wave quantization, and what 10x faster single-user decode unlocks for coding agents, voice interfaces, and test-time reasoning.
+
+[Reference Brief]
+Modern large language model decoding at batch size 1 is fundamentally memory-bandwidth bound. For an 8-billion-parameter dense transformer stored in 16-bit bfloat16, every single output token requires streaming approximately 16 gigabytes of weights from High Bandwidth Memory (HBM3e) through the memory controllers and L2 cache into Streaming Multiprocessors, only to multiply those matrices against a single activation vector. Even on an NVIDIA B300 with roughly 8 TB/s of HBM bandwidth, the physical weight-streaming ceiling leaves the vast majority of tensor-core FLOPs idle and caps standard BF16 single-user generation near 283 tokens per second at 1K input / 1K output context.
+
+To break past the memory wall without leaving commodity GPUs for wafer-scale SRAM chips or fixed mask-ROM ASICs, four orthogonal systems layers must be co-designed together:
+1. Weight compression via native Blackwell NVFP4 (E2M1 4-bit values grouped in 16-element micro-blocks with E4M3 micro-scales and FP32 tensor scales) calibrated with inverse-Hessian GPTQ error propagation so outlier channels do not corrupt precision. This shrinks the 32 transformer blocks from ~16 GB to ~4 GB and immediately doubles single-token throughput from 283 to 554 tok/s at 1K/1K.
+2. Kernel-launch and intermediate-memory elimination: capturing the entire speculative round (drafting, tree assembly, 8B target verification, acceptance, and KV-cache compaction) into a single static CUDA graph, enabling Programmatic Dependent Launch (PDL) so dependent kernels pre-warm registers while upstream tail blocks drain, running host-one-round-behind asynchronous pipelining so the CPU never stalls the GPU stream, and writing custom fused Triton kernels for residual-add + RMSNorm + NVFP4 quantization, SwiGLU + NVFP4 quantization, and RoPE + paged KV writes + tree-masked attention.
+3. Parallel speculative tree verification: turning one batch-1 weight sweep into a batch-M verification pass where a lightweight drafter (EAGLE-3 hidden-state head, DFlash block-diffusion drafter, or PARD-2 parallel mask drafter) proposes a branching tree of M candidate tokens verified in one 8B pass.
+4. Hardware-aware tile-wave sizing: on Blackwell, NVFP4 MMA and tree-attention kernels tile in 64-row waves. Packing the verification tree inside M <= 64 adds only ~0.23 ms over M=10, whereas crossing past M=64 into M=96 or M=128 spills every linear layer into a second tile wave (+0.74 to +0.83 ms per round) and cuts net tokens per second by 25%.
+
+Now write a clear, thorough, deeply technical essay expanding on these four layers and their real-world impact on AI systems.`,
+  code: `Write a complete, production-quality, well-commented single-file C++20 lock-free SPSC (single-producer single-consumer) ring buffer implementation with cache-line padding, acquire/release memory ordering, batch push/pop methods, and a full benchmark harness comparing throughput against std::mutex.`,
+  bicycle: `Write a comprehensive, engaging history of the bicycle from the 1790s Draisine through the penny-farthing, safety bicycle, 20th-century touring and mountain bikes, to modern carbon-fiber engineering.`,
+  sonnet: `Write a detailed Petrarchan sonnet sequence (4 linked sonnets with commentary on meter and imagery) about a lone lighthouse keeper watching a late-November gale break over basalt cliffs.`
+};
+
+const $ = id => document.getElementById(id);
+let lastTrace = null;
+let replayTimers = [];
+
+// Init presets
+$('race-prompt').value = PRESETS.ctx1k;
+document.querySelectorAll('.chip').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    $('race-prompt').value = PRESETS[btn.dataset.preset];
+  };
+});
+
+// Init tabs
+document.querySelectorAll('.tab').forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.panel-view').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    $('view-' + t.dataset.tab).classList.add('active');
+  };
+});
+
+// Init 16 burst cards
+const bgrid = $('burst-grid');
+for (let i = 0; i < 16; i++) {
+  bgrid.innerHTML += `<div class="mini-card" id="mc-${i}">
+    <div class="mini-top"><span>USER #${String(i+1).padStart(2,'0')}</span><span class="sp" id="ms-${i}">idle</span></div>
+    <div class="mini-out" id="mo-${i}"></div>
+  </div>`;
+}
+
+// Fetch live GPU hardware status
+async function pollStatus() {
+  try {
+    const r = await fetch('/api/status');
+    const d = await r.json();
+    $('hw-text').textContent = `LIVE · ${d.gpu} · ${d.vram_gb} GB HBM3e · boot ${d.boot_s}s`;
+  } catch (e) {
+    $('hw-text').textContent = 'Waking 1× NVIDIA B300 container...';
+    setTimeout(pollStatus, 2500);
+  }
+}
+pollStatus();
+
+async function streamSSE(url, body, onEvent) {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = '';
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    const parts = buf.split('\n\n');
+    buf = parts.pop();
+    for (const part of parts) {
+      const line = part.trim();
+      if (!line.startsWith('data:')) continue;
+      const ev = JSON.parse(line.slice(5).trim());
+      onEvent(ev);
+    }
+  }
+}
+
+function clearReplay() {
+  replayTimers.forEach(t => clearTimeout(t));
+  replayTimers = [];
+}
+
+// TAB 1: LIVE RACE
+$('btn-race').onclick = async () => {
+  clearReplay();
+  const prompt = $('race-prompt').value.trim();
+  const mode = $('race-mode').value;
+  const max_new = parseInt($('race-maxnew').value, 10);
+  if (!prompt) return;
+
+  $('btn-race').disabled = true;
+  $('btn-replay').disabled = true;
+  $('race-banner').classList.remove('show');
+  $('card-leaf').classList.remove('done-green');
+  $('card-bf16').classList.remove('done-coral');
+  $('leaf-title').textContent = mode === 'exact'
+    ? 'Leaf Labs · 1× NVIDIA B300 (Strict Zero-Margin Exact)'
+    : 'Leaf Labs · 1× NVIDIA B300 (Quality-Matched)';
+
+  ['leaf', 'bf16'].forEach(k => {
+    $('speed-' + k).textContent = '—';
+    $('time-' + k).textContent = '0.000s';
+    $('toks-' + k).textContent = '0';
+    $('prog-' + k).style.width = '0%';
+    $('term-' + k).textContent = '';
+    $('badge-' + k).className = 'badge';
+    $('badge-' + k).textContent = 'WAITING';
+  });
+
+  const trace = { max_new, leaf: { chunks: [], done: null }, bf16: { chunks: [], done: null } };
+  let leafTxt = '', bf16Txt = '';
+
+  try {
+    await streamSSE('/api/race', { prompt, mode, max_new }, ev => {
+      if (ev.type === 'start') {
+        const k = ev.arm;
+        $('badge-' + k).className = 'badge live';
+        $('badge-' + k).textContent = 'RUNNING ON B300';
+      } else if (ev.type === 'chunk') {
+        const k = ev.arm;
+        trace[k].chunks.push({ t_ms: ev.t_ms, text: ev.text, tokens: ev.tokens, tok_s: ev.tok_s });
+        if (k === 'leaf') {
+          leafTxt += ev.text;
+          $('term-leaf').textContent = leafTxt;
+          $('term-leaf').scrollTop = $('term-leaf').scrollHeight;
+        } else {
+          bf16Txt += ev.text;
+          $('term-bf16').textContent = bf16Txt;
+          $('term-bf16').scrollTop = $('term-bf16').scrollHeight;
+        }
+        $('speed-' + k).textContent = Math.round(ev.tok_s).toLocaleString();
+        $('time-' + k).textContent = (ev.t_ms / 1000).toFixed(3) + 's';
+        $('toks-' + k).textContent = ev.tokens;
+        $('prog-' + k).style.width = Math.min(100, (ev.tokens / max_new) * 100) + '%';
+      } else if (ev.type === 'arm_done') {
+        const k = ev.arm;
+        trace[k].done = ev;
+        $('speed-' + k).textContent = Math.round(ev.tok_s).toLocaleString();
+        $('time-' + k).textContent = ev.decode_s.toFixed(3) + 's';
+        $('toks-' + k).textContent = ev.tokens;
+        $('prog-' + k).style.width = '100%';
+        $('badge-' + k).className = k === 'leaf' ? 'badge done-g' : 'badge done-c';
+        $('badge-' + k).textContent = `DONE · ${ev.decode_s.toFixed(2)}s`;
+        if (k === 'leaf') $('card-leaf').classList.add('done-green');
+        else $('card-bf16').classList.add('done-coral');
+      } else if (ev.type === 'error') {
+        alert('GPU Error: ' + ev.error);
+      }
+    });
+
+    if (trace.leaf.done && trace.bf16.done) {
+      lastTrace = trace;
+      const mult = (trace.leaf.done.tok_s / trace.bf16.done.tok_s).toFixed(2);
+      $('banner-big').textContent = `Leaf Labs ran ${mult}× faster on the exact same NVIDIA B300`;
+      $('banner-sub').textContent =
+        `Leaf Labs: ${Math.round(trace.leaf.done.tok_s).toLocaleString()} tok/s (${trace.leaf.done.decode_s.toFixed(2)}s for ${trace.leaf.done.tokens} tok)  vs.  Standard BF16: ${Math.round(trace.bf16.done.tok_s).toLocaleString()} tok/s (${trace.bf16.done.decode_s.toFixed(2)}s for ${trace.bf16.done.tokens} tok)`;
+      $('race-banner').classList.add('show');
+      $('btn-replay').disabled = false;
+    }
+  } finally {
+    $('btn-race').disabled = false;
+  }
+};
+
+function runSyncReplay() {
+  if (!lastTrace) return;
+  clearReplay();
+  const tr = lastTrace;
+  ['leaf', 'bf16'].forEach(k => {
+    $('card-' + k).classList.remove('done-green', 'done-coral');
+    $('term-' + k).textContent = '';
+    $('speed-' + k).textContent = '0';
+    $('time-' + k).textContent = '0.000s';
+    $('toks-' + k).textContent = '0';
+    $('prog-' + k).style.width = '0%';
+    $('badge-' + k).className = 'badge live';
+    $('badge-' + k).textContent = 'REPLAYING 1×';
+  });
+
+  ['leaf', 'bf16'].forEach(k => {
+    let txt = '';
+    const tot = tr[k].done.tokens || tr.max_new;
+    tr[k].chunks.forEach(ch => {
+      replayTimers.push(setTimeout(() => {
+        txt += ch.text;
+        $('term-' + k).textContent = txt;
+        $('term-' + k).scrollTop = $('term-' + k).scrollHeight;
+        $('speed-' + k).textContent = Math.round(ch.tok_s).toLocaleString();
+        $('time-' + k).textContent = (ch.t_ms / 1000).toFixed(3) + 's';
+        $('toks-' + k).textContent = ch.tokens;
+        $('prog-' + k).style.width = Math.min(100, (ch.tokens / tot) * 100) + '%';
+      }, ch.t_ms));
+    });
+    const endMs = tr[k].done.decode_s * 1000;
+    replayTimers.push(setTimeout(() => {
+      $('speed-' + k).textContent = Math.round(tr[k].done.tok_s).toLocaleString();
+      $('time-' + k).textContent = tr[k].done.decode_s.toFixed(3) + 's';
+      $('toks-' + k).textContent = tr[k].done.tokens;
+      $('prog-' + k).style.width = '100%';
+      $('badge-' + k).className = k === 'leaf' ? 'badge done-g' : 'badge done-c';
+      $('badge-' + k).textContent = `DONE · ${tr[k].done.decode_s.toFixed(2)}s`;
+      $('card-' + k).classList.add(k === 'leaf' ? 'done-green' : 'done-coral');
+    }, endMs + 10));
+  });
+}
+$('btn-replay').onclick = runSyncReplay;
+$('btn-replay-2').onclick = runSyncReplay;
+
+// TAB 2: INSTANT CHAT
+$('btn-chat').onclick = async () => {
+  const prompt = $('chat-prompt').value.trim();
+  const mode = $('chat-mode').value;
+  if (!prompt) return;
+  $('btn-chat').disabled = true;
+  $('term-chat').textContent = '';
+  $('badge-chat').className = 'badge live';
+  $('badge-chat').textContent = 'STREAMING';
+  let txt = '';
+  try {
+    await streamSSE('/api/chat', { prompt, mode, max_new: 768 }, ev => {
+      if (ev.type === 'chunk') {
+        txt += ev.text;
+        $('term-chat').textContent = txt;
+        $('term-chat').scrollTop = $('term-chat').scrollHeight;
+        $('speed-chat').textContent = Math.round(ev.tok_s).toLocaleString();
+        $('time-chat').textContent = (ev.t_ms / 1000).toFixed(3) + 's';
+        $('toks-chat').textContent = ev.tokens;
+      } else if (ev.type === 'done') {
+        $('speed-chat').textContent = Math.round(ev.tok_s).toLocaleString();
+        $('time-chat').textContent = ev.decode_s.toFixed(3) + 's';
+        $('pf-chat').textContent = (ev.prefill_s * 1000).toFixed(1) + ' ms';
+        $('toks-chat').textContent = ev.tokens;
+        $('badge-chat').className = 'badge done-g';
+        $('badge-chat').textContent = `DONE · ${ev.decode_s.toFixed(2)}s`;
+      }
+    });
+  } finally {
+    $('btn-chat').disabled = false;
+  }
+};
+
+// TAB 3: 16-USER CONCURRENT BURST
+$('btn-burst').onclick = async () => {
+  $('btn-burst').disabled = true;
+  $('burst-agg').textContent = '…';
+  $('burst-meta').textContent = 'Running 16 concurrent Llama 3.1 8B users on 1× B300...';
+  const bufs = Array(16).fill('');
+  for (let i = 0; i < 16; i++) {
+    $('mc-' + i).classList.remove('done');
+    $('ms-' + i).textContent = 'streaming';
+    $('mo-' + i).textContent = '';
+  }
+  try {
+    await streamSSE('/api/burst16', { max_new: 384 }, ev => {
+      if (ev.type === 'u_chunk') {
+        const u = ev.u;
+        bufs[u] += ev.text;
+        $('mo-' + u).textContent = bufs[u];
+        $('mo-' + u).scrollTop = $('mo-' + u).scrollHeight;
+        $('ms-' + u).textContent = `${ev.tokens} tok`;
+        if (ev.agg_tok_s) $('burst-agg').textContent = Math.round(ev.agg_tok_s).toLocaleString();
+      } else if (ev.type === 'u_done') {
+        const u = ev.u;
+        $('mc-' + u).classList.add('done');
+        $('ms-' + u).textContent = `${Math.round(ev.tok_s).toLocaleString()} tok/s`;
+      } else if (ev.type === 'burst_done') {
+        $('burst-agg').textContent = Math.round(ev.agg_tok_s).toLocaleString();
+        $('burst-meta').textContent = `Total ${ev.total_tokens.toLocaleString()} tokens in ${ev.wall_s.toFixed(2)}s · avg ${Math.round(ev.per_user_tok_s).toLocaleString()} tok/s per user`;
+      }
+    });
+  } finally {
+    $('btn-burst').disabled = false;
+  }
+};
+</script>
+</body>
+</html>

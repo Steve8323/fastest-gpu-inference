@@ -128,7 +128,14 @@ cd ../serving
 SOLO_TIMEOUT=700 modal run launch.py::main --config m1 --name m1
 ```
 
-### 3. Regenerate Figures
+### 3. Run the Live Interactive B300 Demo
+Launch the real-time side-by-side web demo (Leaf Labs 1× B300 vs. standard BF16 Llama 3.1 8B on the exact same GPU, plus Instant Chat and a 16-user concurrent burst test):
+
+```bash
+modal serve demo_b300.py
+```
+
+### 4. Regenerate Figures
 
 ```bash
 python3 scripts/make_inference_charts.py
