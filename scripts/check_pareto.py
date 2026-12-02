@@ -7,7 +7,7 @@ Rules:
   3. If x' falls inside the x-span of the active frontier, y' must strictly exceed the
      piecewise-linear interpolation of the curve (linear in x, or linear in log2(x) for
      context-length curves). Pushing past the interpolated envelope — or extending the
-     frontier into a new outer regime — earns a cookie and qualifies for immediate
+     frontier into a new outer regime — qualifies for immediate
      [UNVERIFIED SOTA] placement (modeled after Modded-NanoGPT) pending independent
      1x NVIDIA B300 reproduction.
 
@@ -266,7 +266,7 @@ def evaluate_candidate(
         print(f"Margin   : +{delta:.2f} (+{pct:.2f}%) strictly beyond the interpolated curve!")
 
     displaced = [a for a in active if dominates(x, y, a["x"], a["y"], x_dir, y_dir)]
-    print(f"ACCEPT   : 🍪 COOKIE EARNED — Candidate pushes beyond the {frontier_name} frontier!")
+    print(f"ACCEPT   : NEW SOTA — Candidate pushes beyond the {frontier_name} frontier!")
     print("           Eligible for immediate [UNVERIFIED SOTA] listing (Modded-NanoGPT style)")
     print("           pending independent 1x NVIDIA B300 reproduction.")
     if not active:

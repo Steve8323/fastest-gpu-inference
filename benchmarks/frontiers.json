@@ -8,7 +8,7 @@
     "perplexity",
     "context_length"
   ],
-  "dominance_rule": "A submission enters the frontier if it passes all quality gates (rep4 <= 0.13, plus nuc90 >= 0.95 where applicable), is not dominated or tied by any active entry, and strictly beats the piecewise-linear interpolation of the active curve (or extends it into an unclaimed outer regime). Winning PRs earn a cookie and are placed immediately as [UNVERIFIED SOTA] (Modded-NanoGPT style) pending independent 1x B300 reproduction.",
+  "dominance_rule": "A submission enters the frontier if it passes all quality gates (rep4 <= 0.13, plus nuc90 >= 0.95 where applicable), is not dominated or tied by any active entry, and strictly beats the piecewise-linear interpolation of the active curve (or extends it into an unclaimed outer regime). Qualifying PRs are placed immediately as [UNVERIFIED SOTA] (Modded-NanoGPT style) pending independent 1x B300 reproduction.",
   "frontiers": {
     "concurrency": {
       "title": "Concurrency: 1 User to 2,048+ Users (1K Context)",

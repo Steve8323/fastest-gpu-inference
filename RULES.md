@@ -4,11 +4,11 @@ This benchmark tracks the full empirical Pareto frontiers of decoding `meta-llam
 
 ---
 
-## 1. Pushing Beyond the Interpolated Frontier (🍪 Cookie Rule)
+## 1. Pushing Beyond the Interpolated Frontier
 
 Every frontier defines two axes `(x, y)` with optimization directions `dir_x, dir_y ∈ {max, min}`, an x-axis interpolation scale `scale ∈ {linear, log2}`, and mandatory quality gates.
 
-Let the current verified frontier anchors sorted along `u(x)` (`x` for linear curves, `log2(x)` for context-length curves) be `[(u_1, y_1), ..., (u_k, y_k)]`. A candidate submission `P = (x', y')` wins a **🍪 cookie** and qualifies for SOTA placement iff:
+Let the current verified frontier anchors sorted along `u(x)` (`x` for linear curves, `log2(x)` for context-length curves) be `[(u_1, y_1), ..., (u_k, y_k)]`. A candidate submission `P = (x', y')` qualifies for new SOTA placement iff:
 
 1. **All Quality Gates Pass:** `rep4 <= 0.13` on every frontier, plus `nuc90 >= 0.95` on perplexity/poetry/entropy frontiers.
 2. **Not Dominated or Tied:** No currently active anchor `Q` is at least as good as `P` on both axes.
@@ -30,7 +30,7 @@ python3 scripts/check_pareto.py --frontier <frontier_key> --x <x_val> --y <y_val
 Just like [modded-nanogpt](https://github.com/KellerJordan/modded-nanogpt), verified breakthroughs move fast without holding up the community while hardware verification queues run:
 
 1. **`[UNVERIFIED SOTA]` (Immediate Merge):** A pull request containing readable open-source code, a raw 1× B300 JSONL run log under `benchmarks/runs/`, and a passing `check_pareto.py` output is added immediately to the `unverified` list in `benchmarks/frontiers.json` and displayed live on the leaderboard and charts with an **`UNVERIFIED SOTA`** badge.
-2. **`[VERIFIED SOTA 🍪]` (Independent Reproduction):** Once independently reproduced on 1× NVIDIA B300 (same frozen prompts, wall-clock timing, and unmodified BF16 teacher scoring), the entry promotes into `active` with a **🍪 cookie**, and any previously active points strictly dominated by it move into `dominated` (preserving full history in all CSV/JSON exports).
+2. **`[VERIFIED SOTA]` (Independent Reproduction):** Once independently reproduced on 1× NVIDIA B300 (same frozen prompts, wall-clock timing, and unmodified BF16 teacher scoring), the entry promotes into `active` as **`VERIFIED SOTA`**, and any previously active points strictly dominated by it move into `dominated` (preserving full history in all CSV/JSON exports).
 3. **Failed / Disqualified / OOM Runs:** Diagnostic runs that hit `rep4 > 0.13`, `nuc90 < 0.95`, or GPU OOM are logged under `failed` so contributors can export and inspect the exact failure envelope alongside successful runs.
 
 ---

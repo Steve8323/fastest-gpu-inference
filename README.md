@@ -31,19 +31,19 @@ Single-number inference leaderboards collapse incompatible operating regimes int
 2. **Per-Token Perplexity / Fidelity (`BF16 PPL`)** — Exact deviation from unmodified BF16 `Llama-3.1-8B-Instruct` under a hard anti-loop gate (`rep4 <= 0.13`, `nuc90 >= 0.95` on poetry/fidelity tracks), mapping every step from unmodified BF16 exact through NVFP4-GPTQ, zero-margin strict speculation, path-level rules, and aggressive margins.
 3. **Context Length (`L`)** — Sustained per-user decode speed from `1K` to `128K` committed tokens across `U = 1`, `U = 16`, and `U = 64` concurrent streams (up to `1,338 tok/s` at `64K` for 1 user, `190 tok/s/u` at `128K` for 16 users, and `129 tok/s/u` at `32K` for 64 users before hitting OOM at `64u × 64K`).
 
-### Beat the Interpolation → Earn a 🍪 Cookie + SOTA Placement
+### Beat the Interpolation → Claim New SOTA Placement
 
-Modeled after [modded-nanogpt](https://github.com/KellerJordan/modded-nanogpt), any submission that **strictly pushes beyond the piecewise-linear interpolation** of any active frontier (linear in `x` for Concurrency and Perplexity, linear in `log₂(x)` for Context Length) — or extends a curve into an unclaimed outer regime — earns a **🍪 cookie** and is placed onto the frontier:
+Modeled after [modded-nanogpt](https://github.com/KellerJordan/modded-nanogpt), any submission that **strictly pushes beyond the piecewise-linear interpolation** of any active frontier (linear in `x` for Concurrency and Perplexity, linear in `log₂(x)` for Context Length) — or extends a curve into an unclaimed outer regime — claims a new SOTA entry on the frontier:
 
 - **Stage 1 — `[UNVERIFIED SOTA]` (immediate placement):** As soon as a PR includes inspectable source code, raw 1× B300 JSONL logs, and a passing `scripts/check_pareto.py` run showing strict gain above the interpolated envelope, it is merged into `benchmarks/frontiers.json` under `unverified` and displayed live on the leaderboard & charts as **`UNVERIFIED SOTA`**.
-- **Stage 2 — `[VERIFIED SOTA 🍪]` (after reproduction):** Once independently reproduced on 1× NVIDIA B300, the entry promotes from `unverified` to `active` (`VERIFIED SOTA 🍪`), and any previously active points it strictly dominates move into the `dominated` archive so the entire historical record stays intact and exportable.
+- **Stage 2 — `[VERIFIED SOTA]` (after reproduction):** Once independently reproduced on 1× NVIDIA B300, the entry promotes from `unverified` to `active` (`VERIFIED SOTA`), and any previously active points it strictly dominates move into the `dominated` archive so the entire historical record stays intact and exportable.
 - **Failed gates & hardware walls are logged too:** Runs that hit `rep4 > 0.13` (loop inflation), `nuc90 < 0.95`, or GPU OOM are preserved under `failed` so everyone sees both what reached the frontier and exactly where approaches broke down.
 
 ```bash
 # Validate ledger monotonicity & quality gates
 python3 scripts/check_pareto.py --validate
 
-# Test whether your candidate (x, y) beats the interpolated envelope (earns a cookie!)
+# Test whether your candidate (x, y) beats the interpolated envelope
 python3 scripts/check_pareto.py --frontier concurrency --x 750 --y 36000 --rep4 0.06
 python3 scripts/check_pareto.py --frontier fidelity_1k --x 1.40 --y 2400 --rep4 0.05 --nuc90 0.99
 python3 scripts/check_pareto.py --frontier context_1u --x 16 --y 1650 --rep4 0.06
@@ -58,7 +58,7 @@ python3 scripts/export_pareto.py --format all
 
 | Frontier | ID | Coordinates `(x, y)` | Margin vs. Interp | Author | Status | PR / Log |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| *None yet* | — | *Open for first community submission* | — | — | *Beat any interpolated curve → `UNVERIFIED SOTA` → 🍪* | [Submit PR](.github/PULL_REQUEST_TEMPLATE.md) |
+| *None yet* | — | *Open for first community submission* | — | — | *Beat any interpolated curve → `UNVERIFIED SOTA` → `VERIFIED SOTA`* | [Submit PR](.github/PULL_REQUEST_TEMPLATE.md) |
 
 ---
 
@@ -75,15 +75,15 @@ Two kernel fixes in [`serving/fast.py`](serving/fast.py) unlocked our 1× B300 m
 
 | Outcome | ID | Users (`U`) | Per-User (`tok/s/u`) | Aggregate (`tok/s`) | Mode / Tree | KV | VRAM | Log |
 | :--- | :--- | ---: | ---: | ---: | :--- | :--- | ---: | :--- |
-| **VERIFIED SOTA 🍪** | `u1-peak` | 1 | **2,621.0** | **2,621** | Spec `M=60` | BF16 | 8.4 GB | [`engine/solo.py`](engine/solo.py) |
-| **VERIFIED SOTA 🍪** | `u4-ft2` | 4 | **2,259.0** | **9,036** | Spec `M=16` (`ft2`) | BF16 | 9.0 GB | [`serving/live.py`](serving/live.py) |
-| **VERIFIED SOTA 🍪** | `u8-br3` | 8 | **1,610.0** | **12,880** | Spec `M=16` | BF16 | 9.7 GB | [`serving/live.py`](serving/live.py) |
-| **VERIFIED SOTA 🍪** | `u16-peak` | 16 | **1,306.0** | **20,898** | Spec `M=8` | BF16 | 11.1 GB | [`serving/live.py`](serving/live.py) |
-| **VERIFIED SOTA 🍪** | `u32-spec-m8` | 32 | **903.4** | **28,908** | Spec `M=8` | BF16 | 14.0 GB | [`pareto_baseline_b300.jsonl`](benchmarks/runs/pareto_baseline_b300.jsonl) |
-| **VERIFIED SOTA 🍪** | `u64-spec-m4` | 64 | **600.2** | **38,413** | Spec `M=4` + hyb | FP8 | 14.5 GB | [`pareto_baseline_b300.jsonl`](benchmarks/runs/pareto_baseline_b300.jsonl) |
-| **VERIFIED SOTA 🍪** | `u128-spec-m4` | 128 | **369.1** | **47,245** | Spec `M=4` + hyb | FP8 | 20.6 GB | [`pareto_baseline_b300.jsonl`](benchmarks/runs/pareto_baseline_b300.jsonl) |
-| **VERIFIED SOTA 🍪** | `u256-spec-m4` | 256 | **218.3** | **55,892** | Spec `M=4` + hyb | FP8 | 32.5 GB | [`pareto_baseline_b300_part2.jsonl`](benchmarks/runs/pareto_baseline_b300_part2.jsonl) |
-| **VERIFIED SOTA 🍪** | `u512-spec-m4` | 512 | **119.6** | **61,212** | Spec `M=4` + hyb | FP8 | 57.4 GB | [`pareto_baseline_b300_part2.jsonl`](benchmarks/runs/pareto_baseline_b300_part2.jsonl) |
+| **VERIFIED SOTA** | `u1-peak` | 1 | **2,621.0** | **2,621** | Spec `M=60` | BF16 | 8.4 GB | [`engine/solo.py`](engine/solo.py) |
+| **VERIFIED SOTA** | `u4-ft2` | 4 | **2,259.0** | **9,036** | Spec `M=16` (`ft2`) | BF16 | 9.0 GB | [`serving/live.py`](serving/live.py) |
+| **VERIFIED SOTA** | `u8-br3` | 8 | **1,610.0** | **12,880** | Spec `M=16` | BF16 | 9.7 GB | [`serving/live.py`](serving/live.py) |
+| **VERIFIED SOTA** | `u16-peak` | 16 | **1,306.0** | **20,898** | Spec `M=8` | BF16 | 11.1 GB | [`serving/live.py`](serving/live.py) |
+| **VERIFIED SOTA** | `u32-spec-m8` | 32 | **903.4** | **28,908** | Spec `M=8` | BF16 | 14.0 GB | [`pareto_baseline_b300.jsonl`](benchmarks/runs/pareto_baseline_b300.jsonl) |
+| **VERIFIED SOTA** | `u64-spec-m4` | 64 | **600.2** | **38,413** | Spec `M=4` + hyb | FP8 | 14.5 GB | [`pareto_baseline_b300.jsonl`](benchmarks/runs/pareto_baseline_b300.jsonl) |
+| **VERIFIED SOTA** | `u128-spec-m4` | 128 | **369.1** | **47,245** | Spec `M=4` + hyb | FP8 | 20.6 GB | [`pareto_baseline_b300.jsonl`](benchmarks/runs/pareto_baseline_b300.jsonl) |
+| **VERIFIED SOTA** | `u256-spec-m4` | 256 | **218.3** | **55,892** | Spec `M=4` + hyb | FP8 | 32.5 GB | [`pareto_baseline_b300_part2.jsonl`](benchmarks/runs/pareto_baseline_b300_part2.jsonl) |
+| **VERIFIED SOTA** | `u512-spec-m4` | 512 | **119.6** | **61,212** | Spec `M=4` + hyb | FP8 | 57.4 GB | [`pareto_baseline_b300_part2.jsonl`](benchmarks/runs/pareto_baseline_b300_part2.jsonl) |
 | *Dominated* | `u1024-spec-m2` | 1,024 | 48.5 | 49,621 | Spec `M=2` + hyb | FP8 | 106.1 GB | Saturated below `u512-spec-m4` |
 | *Dominated* | `u1536-plain-fp8` | 1,536 | 18.0 | 27,697 | Plain `M=1` | FP8 | 142.5 GB | Unlocked by `int64` KV strides |
 | *Dominated* | `u2048-plain-fp8` | 2,048 | 13.7 | 28,077 | Plain `M=1` | FP8 | 187.2 GB | Max live streams reached on 1× B300 |
@@ -107,24 +107,24 @@ Every run is scored by unmodified BF16 `meta-llama/Llama-3.1-8B-Instruct` and ga
 
 | Outcome | ID | BF16 PPL (`min`) | BF16 Top-1 Dev | Speed (`tok/s`) | `tok/r` | `rep4` | `nuc90` | Log |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
-| **VERIFIED SOTA 🍪** | `fid-bf16-plain` | **1.226** | 0.63% | **285.0** | 1.00 | 0.012 | 1.000 | [`part2.jsonl`](benchmarks/runs/pareto_baseline_b300_part2.jsonl) |
-| **VERIFIED SOTA 🍪** | `fid-nvfp4-plain` | **1.275** | 7.94% | **523.0** | 1.00 | 0.041 | 0.997 | [`part2.jsonl`](benchmarks/runs/pareto_baseline_b300_part2.jsonl) |
-| **VERIFIED SOTA 🍪** | `fid-spec-strict` | **1.310** | 8.50% | **1,879.4** | 5.75 | 0.050 | 0.999 | [`part2.jsonl`](benchmarks/runs/pareto_baseline_b300_part2.jsonl) |
-| **VERIFIED SOTA 🍪** | `fid-spec-m05` | **1.334** | 11.08% | **2,138.3** | 6.53 | 0.056 | 0.999 | [`part2.jsonl`](benchmarks/runs/pareto_baseline_b300_part2.jsonl) |
-| **VERIFIED SOTA 🍪** | `fid-spec-m10` | **1.356** | 11.52% | **2,178.8** | 6.65 | 0.043 | 0.997 | [`part2.jsonl`](benchmarks/runs/pareto_baseline_b300_part2.jsonl) |
-| **VERIFIED SOTA 🍪** | `fid-spec-path` | **1.508** | 14.21% | **2,414.0** | 7.36 | 0.051 | 0.993 | [`part2.jsonl`](benchmarks/runs/pareto_baseline_b300_part2.jsonl) |
-| **VERIFIED SOTA 🍪** | `fid-spec-m20` | **1.551** | 15.92% | **2,559.3** | 7.82 | 0.057 | 0.980 | [`part2.jsonl`](benchmarks/runs/pareto_baseline_b300_part2.jsonl) |
-| **VERIFIED SOTA 🍪** | `fid-spec-m35` | **1.757** | 19.73% | **2,794.9** | 8.53 | 0.051 | 0.960 | [`part2.jsonl`](benchmarks/runs/pareto_baseline_b300_part2.jsonl) |
+| **VERIFIED SOTA** | `fid-bf16-plain` | **1.226** | 0.63% | **285.0** | 1.00 | 0.012 | 1.000 | [`part2.jsonl`](benchmarks/runs/pareto_baseline_b300_part2.jsonl) |
+| **VERIFIED SOTA** | `fid-nvfp4-plain` | **1.275** | 7.94% | **523.0** | 1.00 | 0.041 | 0.997 | [`part2.jsonl`](benchmarks/runs/pareto_baseline_b300_part2.jsonl) |
+| **VERIFIED SOTA** | `fid-spec-strict` | **1.310** | 8.50% | **1,879.4** | 5.75 | 0.050 | 0.999 | [`part2.jsonl`](benchmarks/runs/pareto_baseline_b300_part2.jsonl) |
+| **VERIFIED SOTA** | `fid-spec-m05` | **1.334** | 11.08% | **2,138.3** | 6.53 | 0.056 | 0.999 | [`part2.jsonl`](benchmarks/runs/pareto_baseline_b300_part2.jsonl) |
+| **VERIFIED SOTA** | `fid-spec-m10` | **1.356** | 11.52% | **2,178.8** | 6.65 | 0.043 | 0.997 | [`part2.jsonl`](benchmarks/runs/pareto_baseline_b300_part2.jsonl) |
+| **VERIFIED SOTA** | `fid-spec-path` | **1.508** | 14.21% | **2,414.0** | 7.36 | 0.051 | 0.993 | [`part2.jsonl`](benchmarks/runs/pareto_baseline_b300_part2.jsonl) |
+| **VERIFIED SOTA** | `fid-spec-m20` | **1.551** | 15.92% | **2,559.3** | 7.82 | 0.057 | 0.980 | [`part2.jsonl`](benchmarks/runs/pareto_baseline_b300_part2.jsonl) |
+| **VERIFIED SOTA** | `fid-spec-m35` | **1.757** | 19.73% | **2,794.9** | 8.53 | 0.051 | 0.960 | [`part2.jsonl`](benchmarks/runs/pareto_baseline_b300_part2.jsonl) |
 
 ### 2B. High-Entropy Clean Poetry (`fidelity_poetry`, 12 Unseen Strict Forms)
 
 | Outcome | ID | BF16 PPL (`min`) | Speed (`tok/s`) | `rep4` | `nuc90` | Notes |
 | :--- | :--- | ---: | ---: | ---: | ---: | :--- |
-| **VERIFIED SOTA 🍪** | `bf16-ng5` | **1.67** | **298.9** | 0.034 | 0.986 | Unmodified BF16 + 5-gram blocker ([`p3.jsonl`](benchmarks/runs/p3.jsonl)) |
-| **VERIFIED SOTA 🍪** | `pard-strict` | **2.00** | **1,231.8** | 0.059 | 0.971 | Zero-margin exact NVFP4 (`M=48`, dominates plain NVFP4 at `610.9`) |
-| **VERIFIED SOTA 🍪** | `dflash-strict` | **2.02** | **1,337.8** | 0.051 | 0.975 | Zero-margin exact NVFP4 (`M=48`) |
-| **VERIFIED SOTA 🍪** | `dflash-minp` | **2.32** | **1,805.8** | 0.130 | 0.968 | Dynamic Min-p `0.08`, CTRL `rp=1.12` ([`p2.jsonl`](benchmarks/runs/p2.jsonl)) |
-| **VERIFIED SOTA 🍪** | `dflash-cas64` | **2.63** | **1,815.7** | 0.091 | 0.951 | `M=64` Blackwell wave limit + `18.7 µs` Triton `ng5` |
+| **VERIFIED SOTA** | `bf16-ng5` | **1.67** | **298.9** | 0.034 | 0.986 | Unmodified BF16 + 5-gram blocker ([`p3.jsonl`](benchmarks/runs/p3.jsonl)) |
+| **VERIFIED SOTA** | `pard-strict` | **2.00** | **1,231.8** | 0.059 | 0.971 | Zero-margin exact NVFP4 (`M=48`, dominates plain NVFP4 at `610.9`) |
+| **VERIFIED SOTA** | `dflash-strict` | **2.02** | **1,337.8** | 0.051 | 0.975 | Zero-margin exact NVFP4 (`M=48`) |
+| **VERIFIED SOTA** | `dflash-minp` | **2.32** | **1,805.8** | 0.130 | 0.968 | Dynamic Min-p `0.08`, CTRL `rp=1.12` ([`p2.jsonl`](benchmarks/runs/p2.jsonl)) |
+| **VERIFIED SOTA** | `dflash-cas64` | **2.63** | **1,815.7** | 0.091 | 0.951 | `M=64` Blackwell wave limit + `18.7 µs` Triton `ng5` |
 | *Dominated* | `dflash-cas128` | 2.67 | 1,370.5 | 0.086 | 0.950 | Past Blackwell `M=64` MMA tile cliff |
 | *Failed Gate* | `df128-raw-loop` | 1.80 | 2,446.0 | **0.440** | 0.983 | **DISQUALIFIED:** stanza loop inflation (`rep4 > 0.13`) |
 | *Failed Gate* | `df128-typ02-lownuc` | 3.48 | 1,583.8 | 0.121 | **0.934** | **DISQUALIFIED:** below `nuc90 >= 0.95` quality floor |
@@ -148,10 +148,10 @@ Combines `ftl1` (2K sliding draft attention window), FP8 (`e4m3`) committed KV c
 | **2K** | **2,020 tok/s** | *interpolated* | *interpolated* | `ftl1` unified head |
 | **4K** | **1,922 tok/s** (`9.7 GB`) | *dominated by 8K* | **438 /u** (`28.1k agg`, `28.2 GB`) | Hybrid FP8 native decode kicks in |
 | **8K** | **1,455 tok/s** | **1,029 /u** (`16.5k agg`, `18.4 GB`) | *interpolated* | 8K 16u beats earlier 4K `live16` |
-| **16K** | *Gate Fail (`1,558`, `rep4=0.14`)* | **657 /u** (`10.5k agg`, `27.0 GB`) | **220 /u** (`14.1k agg`, `80.0 GB`) | Clean `1u @ 16K` open for 🍪 |
+| **16K** | *Gate Fail (`1,558`, `rep4=0.14`)* | **657 /u** (`10.5k agg`, `27.0 GB`) | **220 /u** (`14.1k agg`, `80.0 GB`) | Clean `1u @ 16K` open for SOTA |
 | **32K** | **1,375 tok/s** (`11.6 GB`) | **555 /u** (`8.9k agg`, `44.3 GB`) | **129 /u** (`8.2k agg`, `149.0 GB`) | `64u × 32K = 2.05M` active KV tokens |
 | **64K** | **1,338 tok/s** (`13.7 GB`) | **327 /u** (`5.2k agg`, `78.8 GB`) | **OOM Wall (`257.5 GiB`)** | Needs INT4 / compressed KV for `64u @ 64K` |
-| **128K** | *Gate Fail (`959`, `rep4=0.16`)* | **190 /u** (`3.0k agg`, `147.8 GB`) | *OOM* | Clean `1u @ 128K` open for 🍪 |
+| **128K** | *Gate Fail (`959`, `rep4=0.16`)* | **190 /u** (`3.0k agg`, `147.8 GB`) | *OOM* | Clean `1u @ 128K` open for SOTA |
 
 ---
 
@@ -185,14 +185,14 @@ python3 scripts/export_pareto.py --format all
 ```text
 .
 ├── README.md                              # Adaptive Light/Dark Pareto frontiers, tables & submission guide
-├── RULES.md                               # Formal interpolation dominance, cookie & UNVERIFIED->VERIFIED SOTA rules
+├── RULES.md                               # Formal interpolation dominance & UNVERIFIED->VERIFIED SOTA rules
 ├── benchmarks/
 │   ├── frontiers.json                     # Canonical active, unverified, dominated & failed/OOM ledger
 │   ├── sweep_b300.py                      # Reproducible 1x NVIDIA B300 3-lever baseline sweep (Modal)
 │   ├── exports/                           # Exported CSV, JSONL, JSON & Markdown audit tables
 │   └── runs/                              # Raw B300 JSONL logs (p1..p4b, pareto_baseline_b300*.jsonl)
 ├── scripts/
-│   ├── check_pareto.py                    # Piecewise-linear / log2 interpolation checker & cookie verifier
+│   ├── check_pareto.py                    # Piecewise-linear / log2 interpolation & SOTA verifier
 │   ├── export_pareto.py                   # Multi-format 3-lever exporter & Light/Dark chart generator
 │   ├── make_blog_charts.py                # Systems write-up charts (poetry, tile cliff, TVP)
 │   └── make_inference_charts.py           # Wafer comparison & speedup ladder charts

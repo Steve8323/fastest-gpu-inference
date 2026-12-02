@@ -79,7 +79,7 @@ CSV_FIELDS = [
     "kv_dtype",
     "mode",
     "tree_M",
-    "cookie",
+    "sota_qualified",
     "author",
     "date",
     "source",
@@ -170,7 +170,7 @@ def flatten_ledger(ledger: dict[str, Any]) -> list[dict[str, Any]]:
                         "kv_dtype": e.get("kv_dtype"),
                         "mode": e.get("mode"),
                         "tree_M": e.get("M"),
-                        "cookie": "yes" if outcome in ("verified_sota", "unverified_sota") else "no",
+                        "sota_qualified": "yes" if outcome in ("verified_sota", "unverified_sota") else "no",
                         "author": e.get("author", ""),
                         "date": e.get("date", ""),
                         "source": e.get("source", ""),
@@ -286,7 +286,7 @@ def _plot_concurrency(ax, spec: dict[str, Any], th: dict[str, str], compact: boo
         ys = [float(p["y"]) / 1000.0 for p in active]
         ax.plot(xs, ys, color=th["emerald"], linewidth=2.4, zorder=4, label="Verified SOTA interpolation")
         y_top = max(ys) * 1.24
-        # Shade "beat interpolation -> cookie" target region above the polyline
+        # Shade "beat interpolation -> new SOTA" target region above the polyline
         ax.fill_between(xs, ys, [y_top] * len(xs), color=th["emerald_fill"], alpha=0.09, zorder=1)
         ax.scatter(xs, ys, s=56 if not compact else 38, color=th["emerald"], edgecolors=th["fig_bg"], linewidths=1.3, zorder=5)
 
@@ -363,7 +363,7 @@ def _plot_concurrency(ax, spec: dict[str, Any], th: dict[str, str], compact: boo
         ax.set_ylim(bottom=-2.0, top=max(float(p["y"]) for p in active) / 1000.0 * 1.24)
     if not compact:
         ax.text(
-            0.98, 0.95, "Beat shaded envelope -> earn a cookie + SOTA",
+            0.98, 0.95, "Beat shaded envelope -> new SOTA",
             transform=ax.transAxes, ha="right", va="top",
             fontsize=8.5, fontweight="bold", color=th["emerald"],
         )
@@ -457,7 +457,7 @@ def _plot_fidelity(ax, spec: dict[str, Any], th: dict[str, str], compact: bool =
     ax.set_ylim(bottom=0)
     if not compact:
         ax.text(
-            0.03, 0.95, "Push up & left -> earn a cookie + SOTA",
+            0.03, 0.95, "Push up & left -> new SOTA",
             transform=ax.transAxes, ha="left", va="top",
             fontsize=8.5, fontweight="bold", color=th["emerald"],
         )
@@ -562,7 +562,7 @@ def generate_charts(ledger: dict[str, Any], rows: list[dict[str, Any]], img_dir:
         fig.text(
             0.5,
             0.93,
-            "Verified SOTA frontier (green) vs. Dominated runs (hollow) vs. Failed gates / VRAM OOM (red ×) — Push beyond interpolation to earn a cookie",
+            "Verified SOTA frontier (green) vs. Dominated runs (hollow) vs. Failed gates / VRAM OOM (red ×) — Push beyond interpolation for new SOTA",
             color=th["muted"],
             fontsize=9.5,
             ha="center",

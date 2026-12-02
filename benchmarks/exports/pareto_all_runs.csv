@@ -1,4 +1,4 @@
-run_id,frontier,lever,outcome,label,users,context_k,bf16_ppl,bf16_dev_pct,per_user_tok_s,agg_tok_s,ms_per_round,tok_per_round,rep4,nuc90,bf16_H_mean,peak_vram_gb,kv_dtype,mode,tree_M,cookie,author,date,source,notes
+run_id,frontier,lever,outcome,label,users,context_k,bf16_ppl,bf16_dev_pct,per_user_tok_s,agg_tok_s,ms_per_round,tok_per_round,rep4,nuc90,bf16_H_mean,peak_vram_gb,kv_dtype,mode,tree_M,sota_qualified,author,date,source,notes
 u1-peak,concurrency,concurrency,verified_sota,U=1 · quality-matched (M=60),1,1,,,2621.0,2621.0,,,0.0236,,,8.42,bf16,spec,60,yes,Steve Hou,2026-12-01,engine/solo.py,NVFP4-GPTQ + M=60 speculative tree (tuned 1K/1K headline)
 u4-ft2,concurrency,concurrency,verified_sota,U=4 · ft2 head (M=16),4,1,,,2259.0,9036.0,,,,,,8.96,bf16,spec,16,yes,Steve Hou,2026-12-01,serving/live.py,"Fine-tuned EAGLE-3 ft2 head, 16-node tree (dominates U=2 and U=3)"
 u8-br3,concurrency,concurrency,verified_sota,U=8 · br3 tier (M=16),8,1,,,1610.0,12880.0,,,0.0397,,,9.66,bf16,spec,16,yes,Steve Hou,2026-12-01,serving/live.py,"16-node tree, qbu=32, 1-logit margin"

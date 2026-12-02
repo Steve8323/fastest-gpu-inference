@@ -13,7 +13,7 @@
 - [ ] `ttft_jitter` — p99 TTFT / refill stall `ms` (min) vs. steady decode `tok/s` (max)
 
 ## Placement Stage
-- [ ] Initial **`[UNVERIFIED SOTA]`** placement (Modded-NanoGPT style — merged upon code + log + `check_pareto.py` pass; promoted to **`[VERIFIED SOTA 🍪]`** after independent 1× B300 reproduction)
+- [ ] Initial **`[UNVERIFIED SOTA]`** placement (Modded-NanoGPT style — merged upon code + log + `check_pareto.py` pass; promoted to **`[VERIFIED SOTA]`** after independent 1× B300 reproduction)
 
 ## Summary of Innovation
 Describe the kernel, quantization, KV compression, drafter, acceptance, or scheduling change and how it pushes beyond the interpolated frontier.
